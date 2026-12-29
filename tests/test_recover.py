@@ -1,7 +1,9 @@
 import sqlite3
 
 import pytest
+from click.testing import CliRunner
 
+from uz import main
 from uz.recover import (
     check_database_integrity,
     create_recovery_sql_script,
@@ -53,3 +55,25 @@ def test_recover_database_from_sql_script(tmp_path):
     with sqlite3.connect(recovered_database) as connection:
         rows = connection.execute("SELECT id, name FROM items;").fetchall()
     assert rows == [(1, "test item")]
+
+
+def test_recover_command_calls_recovery(sample_database, monkeypatch):
+    called_with = None
+
+    def fake_recover(database):
+        nonlocal called_with
+        called_with = database
+        return True
+
+    monkeypatch.setattr("uz.recover_sqlite_db", fake_recover)
+
+    result = CliRunner().invoke(main, ["recover", str(sample_database)])
+
+    assert result.exit_code == 0
+    assert called_with == str(sample_database)
+
+
+def test_recover_command_requires_database_argument():
+    result = CliRunner().invoke(main, ["recover"])
+
+    assert result.exit_code != 0
