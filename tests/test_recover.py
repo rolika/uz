@@ -27,9 +27,9 @@ def test_temporary_sqlite_database_is_integral(sample_database):
 
 
 def test_create_recovery_sql_script_for_temporary_database(
-    sample_database,
-    tmp_path,
-):
+        sample_database,
+        tmp_path,
+        ):
     database = sample_database
     recovery_script = create_recovery_sql_script(database, tmp_path)
 
