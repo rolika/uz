@@ -15,7 +15,7 @@ def recover_sqlite_db(path_to_file: str) -> bool:
         try:
             recovery_script = create_recovery_sql_script(p, Path(tf))
         except Warning as w:
-            raise Warning(f"Unable to create recovery script: str(w)")
+            raise Warning(f"Unable to create recovery script: {str(w)}")
         try:
             recovered_db = recover_db_from_script(recovery_script)
         except Warning as w:
@@ -34,7 +34,7 @@ def recover_sqlite_db(path_to_file: str) -> bool:
             return True
         except Exception as e:
             backup_file.unlink()  # clean up
-            raise Warning(f"Unable to overwrite original:\nstr(e)")
+            raise Warning(f"Unable to overwrite original:\n{str(e)}")
 
 
 def check_database_integrity(path_to_file: Path) -> bool:
