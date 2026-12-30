@@ -9,7 +9,7 @@ def recover_sqlite_db(path_to_file: str) -> bool:
     p = Path(path_to_file)
     if not p.exists():
         raise Warning(f"File not found at {str(p)}")
-    if not check_database_integrity(p):
+    if check_database_integrity(p):
         raise Warning(f"Database file at {str(p)} not faulty.")
     with TemporaryDirectory(ignore_cleanup_errors=True) as tf:
         try:
@@ -25,6 +25,7 @@ def recover_sqlite_db(path_to_file: str) -> bool:
         # backup original database file
         try:
              backup_file = p.with_suffix(".bkp")
+             shutil.copy2(p, backup_file)
         except Warning as w:
             raise Warning(f"Unable to create backup file:\n{str(w)}")
         # overwrite original database file
@@ -76,11 +77,15 @@ def recover_db_from_script(recovery_script: Path) -> Path:
     parent = recovery_script.parent
     temp_db = parent / "recover.db"
     try:
-        conn = sqlite3.connect(temp_db)
         with open(recovery_script, "r", encoding="utf-8") as f:
-            conn.executescript(f.read())
-        conn.close()
-    except sqlite3.Error as e:
+            script = f.read()
+        subprocess.run(
+            ["sqlite3", temp_db],
+            input=script,
+            text=True,
+            check=True,
+        )
+    except subprocess.CalledProcessError as e:
         raise Warning\
-            (f"Executing the recovery SQL script was unsuccessful:\nstr(e)")
+            (f"Executing the recovery SQL script was unsuccessful:\n{str(e)}")
     return temp_db
