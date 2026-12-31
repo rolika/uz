@@ -9,7 +9,7 @@ def recover_sqlite_db(path_to_file: str) -> bool:
     p = Path(path_to_file)
     if not p.exists():
         raise Warning(f"File not found at {str(p)}")
-    if check_database_integrity(p):
+    if not check_database_integrity(p):
         raise Warning(f"Database file at {str(p)} not faulty.")
     with TemporaryDirectory(ignore_cleanup_errors=True) as tf:
         try:
@@ -89,3 +89,31 @@ def recover_db_from_script(recovery_script: Path) -> Path:
         raise Warning\
             (f"Executing the recovery SQL script was unsuccessful:\n{str(e)}")
     return temp_db
+
+
+def get_last_records(path_to_file: str) -> dict[str, tuple | None]:
+    with sqlite3.connect(path_to_file) as conn:
+        tables = conn.execute("""
+            SELECT name
+            FROM sqlite_schema
+            WHERE type = 'table'
+              AND name NOT LIKE 'sqlite_%'
+        """).fetchall()
+        records = {}
+        for (table_name,) in tables:
+            quoted_name = table_name.replace('"', '""')
+            try:
+                record = conn.execute(
+                    f"""
+                    SELECT *
+                    FROM "{quoted_name}"
+                    WHERE rowid = (
+                        SELECT MAX(rowid)
+                        FROM "{quoted_name}"
+                    )
+                    """
+                ).fetchone()
+            except sqlite3.OperationalError:
+                record = None
+            records[table_name] = record
+        return records

@@ -1,7 +1,7 @@
 import click
 from pathlib import Path
 
-from uz.recover import recover_sqlite_db
+from uz.recover import recover_sqlite_db, get_last_records
 
 
 @click.group()
@@ -27,3 +27,4 @@ def recover(database: Path) -> None:
         raise click.ClickException(str(error)) from error
 
     click.echo(f"Recovered database file: {database}")
+    print(f"{get_last_records(str(database))}")
